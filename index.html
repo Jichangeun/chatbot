@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>공룡 점프 게임</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(#dff4ff, #ffffff);
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .game-wrap {
+      width: min(900px, 95vw);
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      color: #333;
+    }
+
+    .guide {
+      margin: 0 0 14px;
+      color: #555;
+    }
+
+    #game {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      overflow: hidden;
+      border: 4px solid #333;
+      border-radius: 14px;
+      background: linear-gradient(#bfe9ff 0 72%, #f7e8b4 72% 100%);
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    #sun {
+      position: absolute;
+      top: 25px;
+      right: 70px;
+      width: 55px;
+      height: 55px;
+      border-radius: 50%;
+      background: #ffd84d;
+      box-shadow: 0 0 20px rgba(255, 216, 77, 0.8);
+    }
+
+    .cloud {
+      position: absolute;
+      width: 80px;
+      height: 24px;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .cloud::before,
+    .cloud::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    .cloud::before {
+      width: 34px;
+      height: 34px;
+      left: 12px;
+      top: -14px;
+    }
+
+    .cloud::after {
+      width: 42px;
+      height: 42px;
+      right: 10px;
+      top: -19px;
+    }
+
+    #cloud1 {
+      top: 55px;
+      left: 90px;
+    }
+
+    #cloud2 {
+      top: 105px;
+      left: 470px;
+      transform: scale(0.75);
+    }
+
+    #ground {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 200%;
+      height: 90px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #d9bd75 0,
+          #d9bd75 40px,
+          #c9aa61 40px,
+          #c9aa61 44px
+        );
+      border-top: 5px solid #886c36;
+    }
+
+    #dino {
+      position: absolute;
+      left: 75px;
+      bottom: 76px;
+      width: 58px;
+      height: 68px;
+      font-size: 58px;
+      line-height: 68px;
+      transform: scaleX(-1);
+      z-index: 4;
+    }
+
+    #obstacle {
+      position: absolute;
+      right: -60px;
+      bottom: 76px;
+      width: 42px;
+      height: 60px;
+      font-size: 48px;
+      line-height: 60px;
+      z-index: 3;
+    }
+
+    #score {
+      position: absolute;
+      top: 15px;
+      left: 18px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      color: white;
+      background: rgba(0, 0, 0, 0.55);
+      font-weight: bold;
+      font-size: 20px;
+      z-index: 10;
+    }
+
+    #message {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.82);
+      z-index: 20;
+    }
+
+    #message.hidden {
+      display: none;
+    }
+
+    #message h2 {
+      margin: 0 0 10px;
+      font-size: 34px;
+      color: #222;
+    }
+
+    #message p {
+      margin: 5px 0;
+      color: #444;
+      font-size: 18px;
+    }
+
+    #restartBtn {
+      margin-top: 15px;
+      padding: 11px 22px;
+      border: none;
+      border-radius: 9px;
+      background: #2f7d32;
+      color: white;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #restartBtn:hover {
+      background: #245f27;
+    }
+
+    @media (max-width: 600px) {
+      #game {
+        height: 280px;
+      }
+
+      #dino {
+        left: 42px;
+      }
+
+      h1 {
+        font-size: 25px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrap">
+    <h1>🦖 공룡 점프 게임</h1>
+    <p class="guide">스페이스바, ↑ 방향키 또는 화면 클릭으로 점프하세요.</p>
+
+    <div id="game">
+      <div id="sun"></div>
+      <div id="cloud1" class="cloud"></div>
+      <div id="cloud2" class="cloud"></div>
+
+      <div id="score">점수: 0</div>
+      <div id="dino">🦖</div>
+      <div id="obstacle">🌵</div>
+      <div id="ground"></div>
+
+      <div id="message">
+        <h2>공룡 게임</h2>
+        <p>장애물을 뛰어넘으세요!</p>
+        <p>스페이스바 또는 화면을 누르면 시작합니다.</p>
+        <button id="restartBtn">게임 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const game = document.getElementById("game");
+    const dino = document.getElementById("dino");
+    const obstacle = document.getElementById("obstacle");
+    const scoreText = document.getElementById("score");
+    const message = document.getElementById("message");
+    const restartBtn = document.getElementById("restartBtn");
+    const ground = document.getElementById("ground");
+
+    let dinoY = 0;
+    let velocityY = 0;
+    let obstacleX = 0;
+    let score = 0;
+    let speed = 6;
+    let groundX = 0;
+
+    let isJumping = false;
+    let isPlaying = false;
+    let animationId;
+
+    const gravity = 0.8;
+    const jumpPower = 15;
+
+    function resetGame() {
+      cancelAnimationFrame(animationId);
+
+      dinoY = 0;
+      velocityY = 0;
+      score = 0;
+      speed = 6;
+      groundX = 0;
+      isJumping = false;
+      isPlaying = true;
+
+      obstacleX = game.clientWidth + 100;
+
+      dino.style.bottom = "76px";
+      obstacle.style.left = obstacleX + "px";
+      scoreText.textContent = "점수: 0";
+      message.classList.add("hidden");
+
+      gameLoop();
+    }
+
+    function jump() {
+      if (!isPlaying) {
+        resetGame();
+        return;
+      }
+
+      if (!isJumping) {
+        velocityY = jumpPower;
+        isJumping = true;
+      }
+    }
+
+    function updateDino() {
+      if (isJumping) {
+        dinoY += velocityY;
+        velocityY -= gravity;
+
+        if (dinoY <= 0) {
+          dinoY = 0;
+          velocityY = 0;
+          isJumping = false;
+        }
+
+        dino.style.bottom = (76 + dinoY) + "px";
+      }
+    }
+
+    function updateObstacle() {
+      obstacleX -= speed;
+
+      if (obstacleX < -60) {
+        obstacleX = game.clientWidth + 100 + Math.random() * 350;
+        score++;
+        scoreText.textContent = "점수: " + score;
+
+        if (score % 5 === 0) {
+          speed += 0.7;
+        }
+      }
+
+      obstacle.style.left = obstacleX + "px";
+    }
+
+    function updateGround() {
+      groundX -= speed;
+
+      if (groundX <= -44) {
+        groundX = 0;
+      }
+
+      ground.style.transform = `translateX(${groundX}px)`;
+    }
+
+    function checkCollision() {
+      const dinoRect = dino.getBoundingClientRect();
+      const obstacleRect = obstacle.getBoundingClientRect();
+
+      const paddingX = 10;
+      const paddingY = 8;
+
+      return (
+        dinoRect.right - paddingX > obstacleRect.left + paddingX &&
+        dinoRect.left + paddingX < obstacleRect.right - paddingX &&
+        dinoRect.bottom - paddingY > obstacleRect.top + paddingY &&
+        dinoRect.top + paddingY < obstacleRect.bottom - paddingY
+      );
+    }
+
+    function gameOver() {
+      isPlaying = false;
+      cancelAnimationFrame(animationId);
+
+      message.classList.remove("hidden");
+      message.innerHTML = `
+        <h2>게임 오버!</h2>
+        <p>최종 점수: <strong>${score}</strong></p>
+        <p>스페이스바 또는 화면을 누르면 다시 시작합니다.</p>
+        <button id="restartBtn">다시 시작</button>
+      `;
+
+      document.getElementById("restartBtn").addEventListener("click", resetGame);
+    }
+
+    function gameLoop() {
+      if (!isPlaying) return;
+
+      updateDino();
+      updateObstacle();
+      updateGround();
+
+      if (checkCollision()) {
+        gameOver();
+        return;
+      }
+
+      animationId = requestAnimationFrame(gameLoop);
+    }
+
+    document.addEventListener("keydown", function(event) {
+      if (event.code === "Space" || event.code === "ArrowUp") {
+        event.preventDefault();
+        jump();
+      }
+    });
+
+    game.addEventListener("pointerdown", function(event) {
+      if (event.target.tagName !== "BUTTON") {
+        jump();
+      }
+    });
+
+    restartBtn.addEventListener("click", resetGame);
+
+    window.addEventListener("resize", function() {
+      if (!isPlaying) {
+        obstacleX = game.clientWidth + 100;
+        obstacle.style.left = obstacleX + "px";
+      }
+    });
+  </script>
+</body>
+</html>
